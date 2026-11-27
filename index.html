@@ -1,0 +1,294 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>점메추 - 오늘 점심 뭐 먹지?</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic", sans-serif;
+    background: #fff8ef;
+    color: #2b2118;
+    min-height: 100vh;
+    display: flex;
+    justify-content: center;
+    padding: 24px 16px 48px;
+  }
+  .wrap { width: 100%; max-width: 480px; }
+  h1 { font-size: 28px; text-align: center; margin-bottom: 4px; }
+  .sub { text-align: center; color: #8a7664; margin-bottom: 24px; font-size: 14px; }
+  .card {
+    background: #fff;
+    border-radius: 20px;
+    padding: 20px;
+    box-shadow: 0 4px 16px rgba(120, 80, 40, 0.08);
+    margin-bottom: 16px;
+  }
+  .label { font-size: 13px; font-weight: 700; color: #8a7664; margin-bottom: 10px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; }
+  .chip {
+    border: 1.5px solid #ecdccb;
+    background: #fff;
+    border-radius: 999px;
+    padding: 7px 14px;
+    font-size: 14px;
+    cursor: pointer;
+    transition: all .15s;
+    color: #5a4838;
+  }
+  .chip.on { background: #ff7a3d; border-color: #ff7a3d; color: #fff; font-weight: 700; }
+  .result {
+    text-align: center;
+    padding: 28px 20px;
+  }
+  .emoji { font-size: 72px; line-height: 1; margin-bottom: 12px; }
+  .menu { font-size: 32px; font-weight: 800; margin-bottom: 6px; min-height: 40px; }
+  .meta { color: #8a7664; font-size: 14px; min-height: 20px; }
+  .spinning .menu, .spinning .emoji { opacity: .55; }
+  .btn {
+    width: 100%;
+    border: none;
+    border-radius: 16px;
+    padding: 18px;
+    font-size: 18px;
+    font-weight: 800;
+    cursor: pointer;
+    background: #ff7a3d;
+    color: #fff;
+    margin-top: 18px;
+    transition: transform .1s, background .15s;
+  }
+  .btn:active { transform: scale(.98); }
+  .btn:disabled { background: #f0b898; cursor: default; }
+  .row { display: flex; gap: 8px; margin-top: 10px; }
+  .btn2 {
+    flex: 1;
+    border: 1.5px solid #ecdccb;
+    background: #fff;
+    border-radius: 14px;
+    padding: 12px;
+    font-size: 14px;
+    font-weight: 700;
+    cursor: pointer;
+    color: #5a4838;
+  }
+  .history { list-style: none; }
+  .history li {
+    display: flex; justify-content: space-between;
+    padding: 8px 0; border-bottom: 1px solid #f5ebe0; font-size: 14px;
+  }
+  .history li:last-child { border-bottom: none; }
+  .history .t { color: #b09a86; font-size: 12px; }
+  .empty { color: #b09a86; font-size: 14px; text-align: center; padding: 8px 0; }
+  .count { font-size: 12px; color: #b09a86; text-align: right; margin-top: 8px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>🍱 점메추</h1>
+  <p class="sub">오늘 점심, 고민은 그만! 버튼 한 번이면 끝</p>
+
+  <div class="card result" id="resultCard">
+    <div class="emoji" id="emoji">🤔</div>
+    <div class="menu" id="menu">뭐 먹지?</div>
+    <div class="meta" id="meta">아래에서 조건을 고르고 추천받기를 눌러 보세요</div>
+    <button class="btn" id="spinBtn">🎲 점심 추천받기</button>
+    <div class="row">
+      <button class="btn2" id="banBtn">😖 이건 싫어 (오늘 제외)</button>
+      <button class="btn2" id="resetBtn">↺ 제외 초기화</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="label">종류</div>
+    <div class="chips" id="catChips"></div>
+  </div>
+
+  <div class="card">
+    <div class="label">가격대</div>
+    <div class="chips" id="priceChips"></div>
+  </div>
+
+  <div class="card">
+    <div class="label">오늘 기분</div>
+    <div class="chips" id="moodChips"></div>
+    <div class="count" id="count"></div>
+  </div>
+
+  <div class="card">
+    <div class="label">최근 추천 기록</div>
+    <ul class="history" id="history"></ul>
+  </div>
+</div>
+
+<script>
+// price: 1 = 1만원 이하, 2 = 1~1.5만원, 3 = 1.5만원 이상
+// mood: hot(따끈한 국물), spicy(매운 거), light(가볍게), heavy(든든하게), fast(빨리)
+const MENUS = [
+  { name: "김치찌개", cat: "한식", emoji: "🍲", price: 1, mood: ["hot", "spicy", "heavy"] },
+  { name: "된장찌개", cat: "한식", emoji: "🍲", price: 1, mood: ["hot", "heavy"] },
+  { name: "순두부찌개", cat: "한식", emoji: "🍲", price: 1, mood: ["hot", "spicy"] },
+  { name: "제육볶음", cat: "한식", emoji: "🐷", price: 1, mood: ["spicy", "heavy"] },
+  { name: "비빔밥", cat: "한식", emoji: "🥗", price: 1, mood: ["light"] },
+  { name: "국밥", cat: "한식", emoji: "🥣", price: 1, mood: ["hot", "heavy", "fast"] },
+  { name: "칼국수", cat: "한식", emoji: "🍜", price: 1, mood: ["hot"] },
+  { name: "냉면", cat: "한식", emoji: "🍜", price: 2, mood: ["light", "fast"] },
+  { name: "삼계탕", cat: "한식", emoji: "🐔", price: 3, mood: ["hot", "heavy"] },
+  { name: "불고기 정식", cat: "한식", emoji: "🥩", price: 2, mood: ["heavy"] },
+  { name: "닭갈비", cat: "한식", emoji: "🍗", price: 2, mood: ["spicy", "heavy"] },
+  { name: "짜장면", cat: "중식", emoji: "🍝", price: 1, mood: ["heavy", "fast"] },
+  { name: "짬뽕", cat: "중식", emoji: "🌶️", price: 1, mood: ["hot", "spicy"] },
+  { name: "볶음밥", cat: "중식", emoji: "🍛", price: 1, mood: ["fast"] },
+  { name: "마라탕", cat: "중식", emoji: "🌶️", price: 2, mood: ["hot", "spicy"] },
+  { name: "탕수육 세트", cat: "중식", emoji: "🍖", price: 3, mood: ["heavy"] },
+  { name: "초밥", cat: "일식", emoji: "🍣", price: 3, mood: ["light"] },
+  { name: "돈가스", cat: "일식", emoji: "🍱", price: 1, mood: ["heavy", "fast"] },
+  { name: "라멘", cat: "일식", emoji: "🍜", price: 2, mood: ["hot", "heavy"] },
+  { name: "우동", cat: "일식", emoji: "🍜", price: 1, mood: ["hot", "light", "fast"] },
+  { name: "규동", cat: "일식", emoji: "🍚", price: 1, mood: ["fast", "heavy"] },
+  { name: "회덮밥", cat: "일식", emoji: "🐟", price: 2, mood: ["light"] },
+  { name: "파스타", cat: "양식", emoji: "🍝", price: 2, mood: ["heavy"] },
+  { name: "피자", cat: "양식", emoji: "🍕", price: 2, mood: ["heavy"] },
+  { name: "햄버거", cat: "양식", emoji: "🍔", price: 1, mood: ["fast", "heavy"] },
+  { name: "샐러드", cat: "양식", emoji: "🥗", price: 2, mood: ["light"] },
+  { name: "샌드위치", cat: "양식", emoji: "🥪", price: 1, mood: ["light", "fast"] },
+  { name: "스테이크 덮밥", cat: "양식", emoji: "🥩", price: 3, mood: ["heavy"] },
+  { name: "떡볶이", cat: "분식", emoji: "🍢", price: 1, mood: ["spicy", "fast"] },
+  { name: "김밥", cat: "분식", emoji: "🍙", price: 1, mood: ["light", "fast"] },
+  { name: "라면", cat: "분식", emoji: "🍜", price: 1, mood: ["hot", "spicy", "fast"] },
+  { name: "쫄면", cat: "분식", emoji: "🍜", price: 1, mood: ["spicy", "light"] },
+  { name: "쌀국수", cat: "아시안", emoji: "🍜", price: 2, mood: ["hot", "light"] },
+  { name: "팟타이", cat: "아시안", emoji: "🍤", price: 2, mood: ["heavy"] },
+  { name: "카레", cat: "아시안", emoji: "🍛", price: 1, mood: ["heavy", "fast"] },
+  { name: "분짜", cat: "아시안", emoji: "🥢", price: 2, mood: ["light"] },
+];
+
+const CATS = ["전체", "한식", "중식", "일식", "양식", "분식", "아시안"];
+const PRICES = [
+  { key: 0, label: "상관없음" },
+  { key: 1, label: "1만원 이하" },
+  { key: 2, label: "1~1.5만원" },
+  { key: 3, label: "1.5만원 이상" },
+];
+const MOODS = [
+  { key: "hot", label: "🔥 따끈한 국물" },
+  { key: "spicy", label: "🌶️ 매운 거" },
+  { key: "light", label: "🥬 가볍게" },
+  { key: "heavy", label: "💪 든든하게" },
+  { key: "fast", label: "⚡ 빨리" },
+];
+const PRICE_TEXT = { 1: "1만원 이하", 2: "1~1.5만원", 3: "1.5만원 이상" };
+
+const state = { cat: "전체", price: 0, moods: new Set(), banned: new Set(), current: null, history: [] };
+
+// 저장된 기록 불러오기 (브라우저에 따라 막혀 있을 수 있어 try/catch)
+const todayKey = new Date().toISOString().slice(0, 10);
+try {
+  const saved = JSON.parse(localStorage.getItem("jeommechu") || "{}");
+  state.history = saved.history || [];
+  if (saved.date === todayKey) state.banned = new Set(saved.banned || []);
+} catch (e) {}
+
+function save() {
+  try {
+    localStorage.setItem("jeommechu", JSON.stringify({
+      date: todayKey, banned: [...state.banned], history: state.history.slice(0, 10)
+    }));
+  } catch (e) {}
+}
+
+const $ = (id) => document.getElementById(id);
+
+function makeChips(el, items, isOn, onClick) {
+  el.innerHTML = "";
+  items.forEach((it) => {
+    const b = document.createElement("button");
+    b.className = "chip" + (isOn(it) ? " on" : "");
+    b.textContent = it.label || it;
+    b.onclick = () => { onClick(it); render(); };
+    el.appendChild(b);
+  });
+}
+
+function candidates() {
+  return MENUS.filter((m) =>
+    (state.cat === "전체" || m.cat === state.cat) &&
+    (state.price === 0 || m.price === state.price) &&
+    [...state.moods].every((k) => m.mood.includes(k)) &&
+    !state.banned.has(m.name)
+  );
+}
+
+function render() {
+  makeChips($("catChips"), CATS, (c) => c === state.cat, (c) => (state.cat = c));
+  makeChips($("priceChips"), PRICES, (p) => p.key === state.price, (p) => (state.price = p.key));
+  makeChips($("moodChips"), MOODS, (m) => state.moods.has(m.key), (m) => {
+    state.moods.has(m.key) ? state.moods.delete(m.key) : state.moods.add(m.key);
+  });
+  const n = candidates().length;
+  $("count").textContent = `후보 ${n}개` + (state.banned.size ? ` · 오늘 제외 ${state.banned.size}개` : "");
+  $("spinBtn").disabled = n === 0;
+  $("spinBtn").textContent = n === 0 ? "조건에 맞는 메뉴가 없어요" : "🎲 점심 추천받기";
+  $("banBtn").disabled = !state.current;
+
+  const h = $("history");
+  h.innerHTML = state.history.length ? "" : '<li class="empty">아직 기록이 없어요</li>';
+  state.history.slice(0, 5).forEach((r) => {
+    const li = document.createElement("li");
+    li.innerHTML = `<span>${r.emoji} ${r.name}</span><span class="t">${r.time}</span>`;
+    h.appendChild(li);
+  });
+}
+
+function show(m) {
+  $("emoji").textContent = m.emoji;
+  $("menu").textContent = m.name;
+  $("meta").textContent = `${m.cat} · ${PRICE_TEXT[m.price]}`;
+}
+
+function spin() {
+  const list = candidates();
+  if (!list.length) return;
+  const card = $("resultCard");
+  card.classList.add("spinning");
+  $("spinBtn").disabled = true;
+  let i = 0;
+  const total = 14;
+  const tick = () => {
+    show(list[Math.floor(Math.random() * list.length)]);
+    i++;
+    if (i < total) {
+      setTimeout(tick, 50 + i * 12);
+    } else {
+      const pick = list[Math.floor(Math.random() * list.length)];
+      show(pick);
+      state.current = pick;
+      card.classList.remove("spinning");
+      const now = new Date();
+      state.history.unshift({
+        name: pick.name, emoji: pick.emoji,
+        time: `${now.getMonth() + 1}/${now.getDate()} ${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}`
+      });
+      save();
+      render();
+    }
+  };
+  tick();
+}
+
+$("spinBtn").onclick = spin;
+$("banBtn").onclick = () => {
+  if (!state.current) return;
+  state.banned.add(state.current.name);
+  state.current = null;
+  save();
+  render();
+  if (candidates().length) spin();
+};
+$("resetBtn").onclick = () => { state.banned.clear(); save(); render(); };
+
+render();
+</script>
+</body>
+</html>
