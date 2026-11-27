@@ -4,123 +4,318 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>점메추 - 오늘 점심 뭐 먹지?</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Jua&family=Gowun+Dodum&display=swap" rel="stylesheet">
 <style>
+  :root {
+    --cream: #fff9f0;
+    --pink: #ff8fb1;
+    --pink-soft: #ffd6e3;
+    --lav: #b9a4f0;
+    --lav-soft: #e6ddff;
+    --mint: #8fdcc9;
+    --mint-soft: #d4f5ec;
+    --yellow: #ffe17a;
+    --ink: #4a3b5c;
+    --ink-soft: #8a7a9c;
+  }
   * { box-sizing: border-box; margin: 0; padding: 0; }
   body {
-    font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic", sans-serif;
-    background: #fff8ef;
-    color: #2b2118;
-    min-height: 100vh;
-    display: flex;
-    justify-content: center;
-    padding: 24px 16px 48px;
+    font-family: "Gowun Dodum", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+    background: var(--cream);
+    color: var(--ink);
+    overflow-x: hidden;
   }
-  .wrap { width: 100%; max-width: 480px; }
-  h1 { font-size: 28px; text-align: center; margin-bottom: 4px; }
-  .sub { text-align: center; color: #8a7664; margin-bottom: 24px; font-size: 14px; }
-  .card {
-    background: #fff;
-    border-radius: 20px;
-    padding: 20px;
-    box-shadow: 0 4px 16px rgba(120, 80, 40, 0.08);
-    margin-bottom: 16px;
-  }
-  .label { font-size: 13px; font-weight: 700; color: #8a7664; margin-bottom: 10px; }
-  .chips { display: flex; flex-wrap: wrap; gap: 8px; }
-  .chip {
-    border: 1.5px solid #ecdccb;
-    background: #fff;
-    border-radius: 999px;
-    padding: 7px 14px;
-    font-size: 14px;
-    cursor: pointer;
-    transition: all .15s;
-    color: #5a4838;
-  }
-  .chip.on { background: #ff7a3d; border-color: #ff7a3d; color: #fff; font-weight: 700; }
-  .result {
+  .jua { font-family: "Jua", "Gowun Dodum", sans-serif; }
+
+  /* ---------- 공통 섹션 띠 ---------- */
+  .band { position: relative; padding: 40px 18px 56px; }
+  .band .inner { max-width: 480px; margin: 0 auto; position: relative; z-index: 1; }
+  .wave { display: block; width: 100%; height: 40px; margin-bottom: -1px; }
+  .wave-top { margin-top: -1px; transform: rotate(180deg); }
+
+  /* ---------- 히어로 ---------- */
+  .hero {
+    background:
+      radial-gradient(circle at 15% 20%, #ffe6ee 0 60px, transparent 61px),
+      radial-gradient(circle at 88% 35%, #efe7ff 0 80px, transparent 81px),
+      radial-gradient(circle at 70% 90%, #fff1c9 0 50px, transparent 51px),
+      linear-gradient(180deg, #fff3f7 0%, #fde3ec 100%);
     text-align: center;
-    padding: 28px 20px;
+    padding-top: 36px;
+    padding-bottom: 30px;
   }
-  .emoji { font-size: 72px; line-height: 1; margin-bottom: 12px; }
-  .menu { font-size: 32px; font-weight: 800; margin-bottom: 6px; min-height: 40px; }
-  .meta { color: #8a7664; font-size: 14px; min-height: 20px; }
-  .spinning .menu, .spinning .emoji { opacity: .55; }
-  .btn {
-    width: 100%;
-    border: none;
-    border-radius: 16px;
-    padding: 18px;
-    font-size: 18px;
-    font-weight: 800;
-    cursor: pointer;
-    background: #ff7a3d;
+  .pill {
+    display: inline-block;
+    background: var(--lav);
     color: #fff;
-    margin-top: 18px;
-    transition: transform .1s, background .15s;
+    border-radius: 999px;
+    padding: 6px 16px;
+    font-size: 13px;
+    letter-spacing: 1px;
+    box-shadow: 0 3px 0 #9b84da;
   }
-  .btn:active { transform: scale(.98); }
-  .btn:disabled { background: #f0b898; cursor: default; }
-  .row { display: flex; gap: 8px; margin-top: 10px; }
+  .hero h1 {
+    font-size: 54px;
+    line-height: 1.05;
+    margin: 14px 0 6px;
+    color: #fff;
+    -webkit-text-stroke: 3px var(--ink);
+    paint-order: stroke fill;
+    text-shadow: 0 5px 0 var(--pink);
+    letter-spacing: 2px;
+  }
+  .hero h1 .open {
+    display: inline-block;
+    background: var(--yellow);
+    -webkit-text-stroke: 0;
+    color: var(--ink);
+    text-shadow: none;
+    font-size: 26px;
+    padding: 4px 12px;
+    border-radius: 12px;
+    border: 3px solid var(--ink);
+    transform: rotate(-6deg) translateY(-14px);
+    margin-left: 4px;
+  }
+  .hero .tagline { color: var(--ink-soft); font-size: 15px; margin-top: 6px; }
+  .stickers { position: absolute; inset: 0; pointer-events: none; z-index: 0; }
+  .stickers span {
+    position: absolute;
+    font-size: 38px;
+    filter: drop-shadow(0 3px 0 rgba(74, 59, 92, .15));
+    animation: bob 3s ease-in-out infinite;
+  }
+  @keyframes bob { 50% { transform: translateY(-8px) rotate(4deg); } }
+
+  /* ---------- 결과 카드 ---------- */
+  .result {
+    margin: 24px auto 0;
+    background: #fff;
+    border: 4px solid var(--ink);
+    border-radius: 32px;
+    padding: 26px 20px 22px;
+    box-shadow: 0 8px 0 var(--ink);
+    position: relative;
+  }
+  .result::before {
+    content: "TODAY'S PICK";
+    position: absolute;
+    top: -16px; left: 50%; transform: translateX(-50%);
+    background: var(--pink);
+    color: #fff;
+    font-family: "Jua", sans-serif;
+    font-size: 14px;
+    padding: 5px 16px;
+    border-radius: 999px;
+    border: 3px solid var(--ink);
+    white-space: nowrap;
+  }
+  .plate {
+    width: 132px; height: 132px;
+    margin: 6px auto 12px;
+    border-radius: 50%;
+    background: var(--pink-soft);
+    border: 4px dashed var(--pink);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 70px;
+  }
+  .menu { font-size: 36px; min-height: 44px; }
+  .meta {
+    display: inline-block;
+    margin-top: 6px;
+    background: var(--mint-soft);
+    color: #3c8f7c;
+    border-radius: 999px;
+    padding: 4px 14px;
+    font-size: 13px;
+    min-height: 26px;
+  }
+  .spinning .plate { animation: wobble .25s linear infinite; }
+  @keyframes wobble { 50% { transform: rotate(8deg) scale(1.04); } }
+  .btn {
+    display: block; width: 100%;
+    margin-top: 18px;
+    border: 3px solid var(--ink);
+    border-radius: 20px;
+    padding: 16px;
+    font-family: "Jua", sans-serif;
+    font-size: 22px;
+    background: var(--yellow);
+    color: var(--ink);
+    box-shadow: 0 6px 0 var(--ink);
+    cursor: pointer;
+    transition: transform .08s, box-shadow .08s;
+  }
+  .btn:active { transform: translateY(5px); box-shadow: 0 1px 0 var(--ink); }
+  .btn:disabled { background: #eee6d6; color: #a99; cursor: default; }
+  .row { display: flex; gap: 10px; margin-top: 14px; }
   .btn2 {
     flex: 1;
-    border: 1.5px solid #ecdccb;
+    border: 2.5px solid var(--ink);
     background: #fff;
-    border-radius: 14px;
-    padding: 12px;
-    font-size: 14px;
-    font-weight: 700;
+    border-radius: 16px;
+    padding: 10px 6px;
+    font-family: "Jua", sans-serif;
+    font-size: 15px;
+    color: var(--ink);
     cursor: pointer;
-    color: #5a4838;
+    box-shadow: 0 3px 0 var(--ink);
   }
-  .history { list-style: none; }
+  .btn2:disabled { opacity: .45; cursor: default; }
+
+  /* ---------- 조건 섹션 ---------- */
+  .sec-title { text-align: center; margin-bottom: 22px; }
+  .sec-title .small {
+    display: inline-block;
+    background: #fff;
+    border-radius: 999px;
+    padding: 4px 14px;
+    font-size: 13px;
+    color: var(--ink-soft);
+    margin-bottom: 8px;
+  }
+  .sec-title h2 { font-size: 28px; color: #fff; -webkit-text-stroke: 2px var(--ink); paint-order: stroke fill; }
+
+  .bubble {
+    background: #fff;
+    border-radius: 26px;
+    padding: 18px 16px 16px;
+    margin-bottom: 14px;
+    border: 3px solid var(--ink);
+    box-shadow: 0 5px 0 rgba(74, 59, 92, .9);
+  }
+  .bubble .label { font-family: "Jua", sans-serif; font-size: 17px; margin-bottom: 10px; display: flex; align-items: center; gap: 6px; }
+  .bubble .label i {
+    font-style: normal;
+    display: inline-flex; align-items: center; justify-content: center;
+    width: 26px; height: 26px; border-radius: 50%;
+    background: var(--lav-soft); font-size: 14px;
+  }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; }
+  .chip {
+    font-family: "Gowun Dodum", sans-serif;
+    border: 2px solid #e4dbef;
+    background: #fdfbff;
+    border-radius: 999px;
+    padding: 8px 14px;
+    font-size: 14px;
+    color: var(--ink);
+    cursor: pointer;
+    transition: all .12s;
+  }
+  .chip.on {
+    background: var(--pink);
+    border-color: var(--ink);
+    color: #fff;
+    font-weight: 700;
+    box-shadow: 0 3px 0 var(--ink);
+    transform: translateY(-2px);
+  }
+  .count {
+    text-align: center;
+    margin-top: 6px;
+    font-family: "Jua", sans-serif;
+    color: var(--ink);
+  }
+  .count b {
+    display: inline-block;
+    background: var(--yellow);
+    border: 2px solid var(--ink);
+    border-radius: 999px;
+    padding: 3px 14px;
+    font-weight: normal;
+  }
+
+  .band.lav { background: var(--lav); }
+  .band.mint { background: var(--mint); }
+
+  /* ---------- 기록 섹션 ---------- */
+  .history { list-style: none; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
   .history li {
-    display: flex; justify-content: space-between;
-    padding: 8px 0; border-bottom: 1px solid #f5ebe0; font-size: 14px;
+    background: #fff;
+    border: 3px solid var(--ink);
+    border-radius: 20px;
+    padding: 12px 10px;
+    text-align: center;
+    box-shadow: 0 4px 0 var(--ink);
   }
-  .history li:last-child { border-bottom: none; }
-  .history .t { color: #b09a86; font-size: 12px; }
-  .empty { color: #b09a86; font-size: 14px; text-align: center; padding: 8px 0; }
-  .count { font-size: 12px; color: #b09a86; text-align: right; margin-top: 8px; }
+  .history li:nth-child(odd) { transform: rotate(-1.5deg); }
+  .history li:nth-child(even) { transform: rotate(1.5deg); }
+  .history li span:first-child { display: block; font-family: "Jua", sans-serif; font-size: 17px; }
+  .history .t { font-size: 12px; color: var(--ink-soft); }
+  .history li.empty { grid-column: 1 / -1; transform: none; color: var(--ink-soft); }
+
+  footer { text-align: center; padding: 24px 0 36px; font-size: 12px; color: var(--ink-soft); }
 </style>
 </head>
 <body>
-<div class="wrap">
-  <h1>🍱 점메추</h1>
-  <p class="sub">오늘 점심, 고민은 그만! 버튼 한 번이면 끝</p>
 
-  <div class="card result" id="resultCard">
-    <div class="emoji" id="emoji">🤔</div>
-    <div class="menu" id="menu">뭐 먹지?</div>
-    <div class="meta" id="meta">아래에서 조건을 고르고 추천받기를 눌러 보세요</div>
-    <button class="btn" id="spinBtn">🎲 점심 추천받기</button>
-    <div class="row">
-      <button class="btn2" id="banBtn">😖 이건 싫어 (오늘 제외)</button>
-      <button class="btn2" id="resetBtn">↺ 제외 초기화</button>
+<!-- 히어로 + 결과 -->
+<section class="band hero">
+  <div class="stickers">
+    <span style="left:6%; top:18px">🍙</span>
+    <span style="right:7%; top:46px; animation-delay:.6s">🍜</span>
+    <span style="left:4%; top:250px; animation-delay:1.2s">🧁</span>
+    <span style="right:5%; top:300px; animation-delay:.3s">🍓</span>
+  </div>
+  <div class="inner" id="resultCard">
+    <span class="pill jua">✦ LUNCH EVENT ✦</span>
+    <h1 class="jua">점메추<span class="open">OPEN!</span></h1>
+    <p class="tagline">오늘 점심, 고민은 그만! 버튼 한 번이면 끝 💌</p>
+
+    <div class="result">
+      <div class="plate" id="emoji">🤔</div>
+      <div class="menu jua" id="menu">뭐 먹지?</div>
+      <div class="meta" id="meta">아래에서 조건을 골라 보세요</div>
+      <button class="btn" id="spinBtn">🎲 점심 추천받기</button>
+      <div class="row">
+        <button class="btn2" id="banBtn">😖 이건 싫어</button>
+        <button class="btn2" id="resetBtn">↺ 제외 초기화</button>
+      </div>
     </div>
   </div>
+</section>
 
-  <div class="card">
-    <div class="label">종류</div>
-    <div class="chips" id="catChips"></div>
+<!-- 조건 -->
+<svg class="wave" viewBox="0 0 1200 40" preserveAspectRatio="none" style="background:#fde3ec"><path d="M0,20 C150,45 300,-5 450,20 C600,45 750,-5 900,20 C1050,45 1150,10 1200,20 L1200,40 L0,40 Z" fill="#b9a4f0"/></svg>
+<section class="band lav">
+  <div class="inner">
+    <div class="sec-title">
+      <span class="small">STEP 1 · 2 · 3</span>
+      <h2 class="jua">오늘은 어떤 맛? 🍴</h2>
+    </div>
+    <div class="bubble">
+      <div class="label"><i>🍚</i>종류</div>
+      <div class="chips" id="catChips"></div>
+    </div>
+    <div class="bubble">
+      <div class="label"><i>💰</i>가격대</div>
+      <div class="chips" id="priceChips"></div>
+    </div>
+    <div class="bubble">
+      <div class="label"><i>💭</i>오늘 기분 <small style="font-family:'Gowun Dodum';font-size:12px;color:var(--ink-soft)">(여러 개 선택 OK)</small></div>
+      <div class="chips" id="moodChips"></div>
+    </div>
+    <div class="count"><b id="count"></b></div>
   </div>
+</section>
 
-  <div class="card">
-    <div class="label">가격대</div>
-    <div class="chips" id="priceChips"></div>
-  </div>
-
-  <div class="card">
-    <div class="label">오늘 기분</div>
-    <div class="chips" id="moodChips"></div>
-    <div class="count" id="count"></div>
-  </div>
-
-  <div class="card">
-    <div class="label">최근 추천 기록</div>
+<!-- 기록 -->
+<svg class="wave" viewBox="0 0 1200 40" preserveAspectRatio="none" style="background:#b9a4f0"><path d="M0,20 C200,0 400,40 600,20 C800,0 1000,40 1200,20 L1200,40 L0,40 Z" fill="#8fdcc9"/></svg>
+<section class="band mint">
+  <div class="inner">
+    <div class="sec-title">
+      <span class="small">MY LUNCH DIARY</span>
+      <h2 class="jua">최근 추천 기록 📒</h2>
+    </div>
     <ul class="history" id="history"></ul>
   </div>
-</div>
+</section>
+<svg class="wave" viewBox="0 0 1200 40" preserveAspectRatio="none" style="background:#8fdcc9"><path d="M0,20 C150,45 300,-5 450,20 C600,45 750,-5 900,20 C1050,45 1150,10 1200,20 L1200,40 L0,40 Z" fill="#fff9f0"/></svg>
+
+<footer>made with 💗 · 점메추</footer>
 
 <script>
 // price: 1 = 1만원 이하, 2 = 1~1.5만원, 3 = 1.5만원 이상
